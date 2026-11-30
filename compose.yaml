@@ -112,6 +112,34 @@ services:
       retries: 10
       start_period: 20s
 
+  # ---- Security (Module 8): OAuth2 / OpenID Connect provider, issues the JWT tokens ----
+  # Realm "music" (roles ADMIN / USER, demo users admin/admin and user/user, clients) is imported from
+  # keycloak/music-realm.json on the first start. Admin console: http://localhost:8180 (admin / admin).
+  # The hostname is fixed, so the "iss" claim of every token is http://localhost:8180/realms/music no matter whether
+  # the token was requested from the host (Postman, UI) or from a container (http://keycloak:8080).
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: keycloak
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      KC_HOSTNAME: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8180}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "8180:8080"
+    volumes:
+      - ./keycloak/music-realm.json:/opt/keycloak/data/import/music-realm.json:ro
+    healthcheck:
+      # the image has no curl/wget: plain TCP request to the management port (9000) with bash
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/9000 && echo -e 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+
   # ---- Logging: services write JSON logs to stdout, Filebeat ships them to Elasticsearch ----
 
   # Log storage. Single node, security off: local environment only. Query: http://localhost:9200/music-logs-*/_search
