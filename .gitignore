@@ -6,6 +6,7 @@ build/
 .pi/
 /task
 /docs
+.codemie/
 
 # IDE
 .idea/
