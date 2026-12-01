@@ -11,6 +11,8 @@ echo.
 echo ============================================================
 echo   API gateway   : http://localhost:8080   (all requests of the tests go here)
 echo   Eureka        : http://localhost:8761
+echo   UI (Module 8) : http://localhost:3001   (login: admin/admin or user/user)
+echo   Keycloak      : http://localhost:8180   (admin/admin)
 echo   RabbitMQ UI   : http://localhost:15672
 echo.
 echo   Logs of a service : docker compose logs -f resource-processor

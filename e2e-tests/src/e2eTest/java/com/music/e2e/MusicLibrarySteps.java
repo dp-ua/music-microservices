@@ -42,6 +42,8 @@ public class MusicLibrarySteps {
     @Before
     public void prepare() {
         RestAssured.baseURI = E2eConfig.baseUrl();
+        // Module 8: the library scenarios work as ADMIN (all rights), security.feature checks the other roles
+        RestAssured.authentication = RestAssured.oauth2(E2eTokens.tokenOf("admin"));
         StackReadiness.awaitStack();
     }
 

@@ -45,9 +45,11 @@ Client / Postman
 | `resource-service`   | Accepts MP3 files, stores them in S3, keeps their location in its DB, publishes the upload event     |
 | `song-service`       | Stores track metadata (title, artist, album, duration, year)                                         |
 | `resource-processor` | Listens to the queue, downloads the MP3, extracts metadata (Apache Tika), saves it in `song-service` |
+| `security-common`    | Shared security library (JWT rules, roles, service token), see [Security](#security-module-8)         |
+| `ui`                 | Simple web page: login, upload, get and delete a song (`:3001`)                                       |
 
 Infrastructure containers: `resource-db`, `song-db`, `storage-db` (PostgreSQL), `localstack` (S3), `rabbitmq` (message broker),
-`elasticsearch` and `filebeat` (logs, see [Logging](#logging-module-7)), `prometheus` and `grafana` (see [Monitoring](#monitoring-module-7)), tracing: [Tracing](#tracing-module-7).
+`elasticsearch` and `filebeat` (logs, see [Logging](#logging-module-7)), `prometheus` and `grafana` (see [Monitoring](#monitoring-module-7)), tracing: [Tracing](#tracing-module-7), `keycloak` (OAuth2 provider, see [Security](#security-module-8)).
 
 ---
 
@@ -164,6 +166,9 @@ Settings are in `application.yml` (`messaging.resource-uploaded.retry.*` in `res
 
 All requests go through the API Gateway: `http://localhost:8080`.
 
+**Every request needs a JWT** (`Authorization: Bearer <token>`, see [Security](#security-module-8)): `GET` for the roles `ADMIN` and
+`USER`, `POST` and `DELETE` for `ADMIN` only. Without a token the answer is `401`, with the wrong role `403`.
+
 ### Resource Service
 
 | Method   | URL                 | Description                                                            |
@@ -246,6 +251,8 @@ docker compose down -v
 | `filebeat`           | Log collector                     | none            | Docker logs of the services -> Elasticsearch   |
 | `prometheus`         | Metrics storage                   | `9090`          | Finds the services through Eureka              |
 | `grafana`            | Dashboards                        | `3000`          | `admin/admin`, dashboards JVM and API Gateway  |
+| `keycloak`           | OAuth2 / OIDC provider            | `8180`          | `admin/admin`, realm `music`, users `admin/admin`, `user/user` |
+| `ui`                 | Web page (nginx)                  | `3001`          | Login through Keycloak, `/api/*` goes to the gateway |
 
 #### Scaling `song-service`
 
@@ -291,6 +298,89 @@ To inspect the queue: open http://localhost:15672 (Queues → `resource.uploaded
 ```cmd
 docker exec rabbitmq rabbitmqctl list_queues name messages consumers
 ```
+
+---
+
+## Security (Module 8)
+
+OAuth 2.0 / OpenID Connect with **Keycloak** as the authorization server. Every request carries a **JWT** (access token)
+in the `Authorization: Bearer ...` header.
+
+```
+                  1. login (user/password)
+Client / UI  ───────────────────────────────►  Keycloak :8180 (realm "music")
+     │       ◄───────────────────────────────  2. access token (JWT, roles in realm_access.roles)
+     │
+     │ 3. request + Authorization: Bearer <JWT>
+     ▼
+API Gateway :8080 ── checks the JWT (signature, expiry, issuer): 401 / 403 ──►  resource-service
+                                                                             ►  song-service      (each service checks
+                                                                             ►  storage-service    the JWT again)
+```
+
+### Roles and access rules
+
+| Role    | GET | POST | DELETE |
+|---------|-----|------|--------|
+| `ADMIN` | yes | yes  | yes    |
+| `USER`  | yes | 403  | 403    |
+
+The same rules are applied to all endpoints (`/resources`, `/songs`, `/storages`), any other method is denied.
+No token, an expired or an invalid one: **401 Unauthorized**. A valid token without the needed role: **403 Forbidden**.
+Both answers use the common error format `{"errorMessage": "...", "errorCode": "401"}`.
+`/actuator/health` and `/actuator/prometheus` stay open (Docker health check, Prometheus).
+
+### Keycloak
+
+Admin console: http://localhost:8180 (`admin` / `admin`). The realm `music` is imported on the first start from
+[keycloak/music-realm.json](keycloak/music-realm.json):
+
+| What                                            | Value                                                                       |
+|-------------------------------------------------|-----------------------------------------------------------------------------|
+| Realm roles                                     | `ADMIN`, `USER`                                                             |
+| Users                                           | `admin` / `admin` (ADMIN), `user` / `user` (USER)                           |
+| Client `music-api`                              | public, password grant: Postman, curl, the e2e tests                        |
+| Client `music-ui`                               | public, authorization code + PKCE: the UI                                   |
+| Clients `resource-service`, `resource-processor` | confidential, client credentials, the service account has the role `ADMIN` |
+
+Get a token (the `iss` claim is always `http://localhost:8180/realms/music`) and call the API:
+
+```bash
+curl -s -d client_id=music-api -d grant_type=password -d username=admin -d password=admin \
+  http://localhost:8180/realms/music/protocol/openid-connect/token
+curl -H "Authorization: Bearer <access_token>" http://localhost:8080/songs/1
+```
+
+### How it is built
+
+| Part                                                  | What it does                                                                                     |
+|-------------------------------------------------------|--------------------------------------------------------------------------------------------------|
+| `security-common`                                     | Shared library: access rules (`ResourceServerSecurityConfig`), roles from `realm_access.roles` (`KeycloakRealmRoleConverter`), JSON 401/403 and the service token. Switched on by Spring Boot auto-configuration. |
+| `api-gateway`                                         | Reactive resource server (`GatewaySecurityConfig`): the JWT is checked before the request is routed. |
+| `resource-service`, `song-service`, `storage-service` | Resource servers: the JWT is checked again, so a direct call to a service is protected too.      |
+| `resource-service`, `resource-processor`              | Call other services with their own token (**client credentials** grant, role `ADMIN`): `ServiceTokenProvider` gets and caches it, a Feign interceptor adds it to every call. |
+
+The JWT is validated with the public keys of Keycloak (`jwk-set-uri`), the issuer is checked (`issuer-uri`). The keys are
+loaded through the Docker network (`http://keycloak:8080`), the issuer is the public URL, so the same token works for
+the services and for the browser.
+
+### UI
+
+http://localhost:3001 (container `ui`: plain HTML + JS, `keycloak-js`, nginx forwards `/api/*` to the gateway).
+Upload, get and delete a song. **All controls are always available on purpose**: without a login the API answers 401,
+as `user` it answers 403 for upload and delete, as `admin` everything works. Every request and its status are shown in
+the list at the bottom of the page.
+
+### Checking the access
+
+| What                                | Command                                                                                        |
+|-------------------------------------|------------------------------------------------------------------------------------------------|
+| Postman collection (22 requests)    | `02_run_test.cmd` (also runs the Module 2 collection) or `cd test-data && newman run module_8.postman_collection.json` |
+| End-to-end tests `security.feature` | `04_run_e2e.cmd`                                                                               |
+| Unit tests of the rules             | `gradlew :security-common:test :song-service:test :storage-service:test :resource-service:test` |
+
+`module_8.postman_collection.json` gets the tokens of both users from Keycloak and checks: no token and invalid token
+(401), USER (GET works, POST and DELETE give 403), ADMIN (full access). `module_2.postman_collection.json` runs as `admin`.
 
 ---
 
@@ -538,7 +628,8 @@ run before them. If Docker runs inside WSL2, `gradle/testing.gradle` points Test
 ```
 
 `04_run_e2e.cmd` checks that the gateway answers and says what to do if it does not. Another address:
-`set E2E_BASE_URL=http://host:8080`.
+`set E2E_BASE_URL=http://host:8080` (Keycloak: `set E2E_KEYCLOAK_URL=http://host:8180`). Module 8: the tests get the tokens of
+`admin` and `user` from Keycloak, the library scenarios run as `admin`, `security.feature` checks 401 and 403.
 
 **Contract tests** work in three steps that `gradlew contractTests` runs in one command: the consumer tests
 (`resource-processor`, `resource-service`) write pact files to `<module>/build/pacts`, `publishPacts` copies them to
@@ -573,7 +664,10 @@ newman run module_2.postman_collection.json
 
 The collection `module_2.postman_collection.json` covers Module 2. Both `resource_service_url` and `song_service_url`
 point to the gateway (`http://localhost:8080`). The older `introduction_to_microservices.postman_collection.json` is kept
-for reference and is **not adapted** (upload no longer creates metadata synchronously).
+for reference and is **not adapted** (upload no longer creates metadata synchronously, and it has no token).
+
+Module 8: `module_2.postman_collection.json` starts with a request that gets the token of `admin` from Keycloak and sends it
+with every request. `module_8.postman_collection.json` checks the access rules, see [Security](#security-module-8).
 
 ### Test Coverage
 
@@ -643,4 +737,5 @@ Run them with `docker compose logs -f resource-service resource-processor`. Uplo
 - **MapStruct** 1.5.5 — DTO to Entity mapping
 - **Lombok** 1.18.36
 - **springdoc-openapi** 2.8.8 — Swagger UI
+- **Spring Security** (OAuth2 Resource Server, JWT) + **Keycloak** 26 — authentication and authorization
 - **Newman / Postman** — integration tests
