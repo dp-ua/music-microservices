@@ -332,8 +332,13 @@ Both answers use the common error format `{"errorMessage": "...", "errorCode": "
 
 ### Keycloak
 
-Admin console: http://localhost:8180 (`admin` / `admin`). The realm `music` is imported on the first start from
-[keycloak/music-realm.json](keycloak/music-realm.json):
+Admin console: http://localhost:8180. Its login and password and the secrets of the service clients are not in the code: they are
+read from `.env` (`KEYCLOAK_ADMIN`, `KEYCLOAK_ADMIN_PASSWORD`, `RESOURCE_SERVICE_CLIENT_SECRET`, `RESOURCE_PROCESSOR_CLIENT_SECRET`,
+demo values are in `.env.example`, change them for a real environment). Keycloak substitutes the secrets into
+[keycloak/music-realm.json](keycloak/music-realm.json) when it imports the realm (on the creation of the container, so after a change run
+`docker compose up -d --force-recreate keycloak`), the services get the same variables. The demo users `admin`/`user` stay public.
+
+The realm `music`:
 
 | What                                            | Value                                                                       |
 |-------------------------------------------------|-----------------------------------------------------------------------------|

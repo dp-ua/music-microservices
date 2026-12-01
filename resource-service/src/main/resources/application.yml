@@ -68,7 +68,7 @@ security:
   service-client:
     token-uri: "${KEYCLOAK_TOKEN_URI:http://localhost:8180/realms/music/protocol/openid-connect/token}"
     client-id: resource-service
-    client-secret: "${RESOURCE_SERVICE_CLIENT_SECRET:resource-service-secret}"
+    client-secret: "${RESOURCE_SERVICE_CLIENT_SECRET}"
 
 eureka:
   instance:

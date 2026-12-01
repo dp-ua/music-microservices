@@ -27,6 +27,7 @@ public class CucumberSpringConfiguration {
         registry.add("spring.rabbitmq.password", ComponentTestEnvironment.RABBIT::getAdminPassword);
         // the service token comes from the stub of Keycloak
         registry.add("security.service-client.token-uri", () -> ComponentTestEnvironment.KEYCLOAK.baseUrl() + "/token");
+        registry.add("security.service-client.client-secret", () -> "test-secret");
         // Feign clients are found by name; here the names point straight to WireMock
         registry.add("spring.cloud.openfeign.client.config.resource-service.url",
                 ComponentTestEnvironment.RESOURCE_SERVICE::baseUrl);
