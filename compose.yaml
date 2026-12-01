@@ -412,6 +412,21 @@ services:
       timeout: 5s
       retries: 10
 
+  # ---- UI (Module 8): login through Keycloak, upload / get / delete a song with the JWT ----
+  # http://localhost:3001. nginx serves the static files and forwards /api/* to the API Gateway (same origin, no CORS).
+  ui:
+    build:
+      context: .
+      dockerfile: ui/Dockerfile
+    container_name: ui
+    ports:
+      - "3001:80"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      api-gateway:
+        condition: service_healthy
+
 volumes:
   rabbitmq-data:
   elasticsearch-data:

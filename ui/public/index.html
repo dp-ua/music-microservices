@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Music Microservices</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+    <h1>Music Microservices</h1>
+    <div id="user-box">
+        <span id="user-name">not logged in</span>
+        <span id="user-roles" class="badge" hidden></span>
+        <button id="login" hidden>Login</button>
+        <button id="logout" class="secondary" hidden>Logout</button>
+    </div>
+</header>
+
+<main>
+    <p class="hint intro">
+        All controls are always available on purpose: without a login the API answers <b>401</b>,
+        with a login but without the role ADMIN, upload and delete answer <b>403</b>.
+        Log in as <code>admin / admin</code> (ADMIN) or <code>user / user</code> (USER).
+    </p>
+
+    <!-- ADMIN only on the server side: POST /resources -->
+    <section>
+        <h2>Upload a song <span class="badge">ADMIN</span></h2>
+        <form id="upload-form">
+            <input type="file" id="file" accept=".mp3,audio/mpeg" required>
+            <button type="submit">Upload</button>
+        </form>
+        <p class="hint">The metadata is extracted asynchronously: it appears a few seconds after the upload.</p>
+    </section>
+
+    <!-- ADMIN and USER: GET /songs/{id}, GET /resources/{id} -->
+    <section>
+        <h2>Get a song <span class="badge">ADMIN, USER</span></h2>
+        <form id="find-form">
+            <input type="number" id="song-id" min="1" placeholder="Song id" required>
+            <button type="submit">Get</button>
+        </form>
+
+        <div id="song" hidden>
+            <table>
+                <tbody>
+                <tr><th>Id</th><td id="m-id"></td></tr>
+                <tr><th>Name</th><td id="m-name"></td></tr>
+                <tr><th>Artist</th><td id="m-artist"></td></tr>
+                <tr><th>Album</th><td id="m-album"></td></tr>
+                <tr><th>Duration</th><td id="m-duration"></td></tr>
+                <tr><th>Year</th><td id="m-year"></td></tr>
+                </tbody>
+            </table>
+            <audio id="player" controls></audio>
+        </div>
+    </section>
+
+    <!-- ADMIN only on the server side: DELETE /resources?id= -->
+    <section>
+        <h2>Delete a song <span class="badge">ADMIN</span></h2>
+        <form id="delete-form">
+            <input type="number" id="delete-id" min="1" placeholder="Song id" required>
+            <button type="submit" class="danger">Delete</button>
+        </form>
+    </section>
+
+    <section>
+        <h2>Requests</h2>
+        <ul id="log"></ul>
+    </section>
+</main>
+
+<script src="config.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
