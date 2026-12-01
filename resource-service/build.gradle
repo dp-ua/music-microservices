@@ -42,6 +42,10 @@ dependencies {
     implementation 'org.springframework.retry:spring-retry'
     implementation 'org.springframework.boot:spring-boot-starter-aop'
 
+    // Module 8: JWT validation, roles ADMIN / USER (GET: both, POST and DELETE: ADMIN only)
+    // and the service token for the calls to song-service and storage-service
+    implementation project(':security-common')
+
     runtimeOnly 'org.postgresql:postgresql'
 
     //Swagger

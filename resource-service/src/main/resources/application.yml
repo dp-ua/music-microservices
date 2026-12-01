@@ -33,6 +33,15 @@ spring:
           initial-interval: 1s
           multiplier: 2
 
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # "iss" of the tokens (fixed public URL of Keycloak), checked on every request
+          issuer-uri: "${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/music}"
+          # public keys are loaded from here (inside Docker: http://keycloak:8080/...), no discovery on startup
+          jwk-set-uri: "${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/music/protocol/openid-connect/certs}"
+
   jpa:
     hibernate:
       ddl-auto: none
@@ -53,6 +62,13 @@ server:
           storage-service:
             connect-timeout: 1000
             read-timeout: 3000
+
+# Token of the service itself (client credentials, role ADMIN) for the calls to song-service and storage-service
+security:
+  service-client:
+    token-uri: "${KEYCLOAK_TOKEN_URI:http://localhost:8180/realms/music/protocol/openid-connect/token}"
+    client-id: resource-service
+    client-secret: "${RESOURCE_SERVICE_CLIENT_SECRET:resource-service-secret}"
 
 eureka:
   instance:
