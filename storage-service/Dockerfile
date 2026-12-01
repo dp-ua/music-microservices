@@ -14,6 +14,7 @@ COPY resource-service/build.gradle resource-service/build.gradle
 COPY resource-processor/build.gradle resource-processor/build.gradle
 COPY song-service/build.gradle song-service/build.gradle
 COPY storage-service/build.gradle storage-service/build.gradle
+COPY security-common/build.gradle security-common/build.gradle
 COPY eureka-server/build.gradle eureka-server/build.gradle
 COPY api-gateway/build.gradle api-gateway/build.gradle
 
@@ -24,6 +25,7 @@ RUN sed -i 's/\r//' gradlew && chmod +x gradlew
 RUN ./gradlew :storage-service:dependencies --no-daemon
 
 # Copy source code and build
+COPY security-common/src security-common/src
 COPY storage-service/src storage-service/src
 RUN ./gradlew :storage-service:bootJar --no-daemon -x test
 

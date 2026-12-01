@@ -13,9 +13,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.music.security.ResourceServerSecurityConfig;
 import com.music.song.advice.BaseExceptionHandler;
 import com.music.song.advice.ErrorResponseFactory;
 import com.music.song.controller.SongsController;
@@ -41,13 +44,16 @@ import au.com.dius.pact.provider.spring.junit5.PactVerificationSpringProvider;
 @WebMvcTest(SongsController.class)
 @Provider("song-service")
 @PactFolder("../build/pacts-shared")
+// the consumers call song-service with a service token of the role ADMIN
+@WithMockUser(roles = "ADMIN")
 class SongServicePactVerificationTest {
 
     /**
      * Only the web layer of song-service: the controller, the error handling, no database, no Eureka.
      */
     @SpringBootConfiguration
-    @Import({SongsController.class, ControllerAdvice.class, BaseExceptionHandler.class, ErrorResponseFactory.class})
+    @Import({SongsController.class, ControllerAdvice.class, BaseExceptionHandler.class, ErrorResponseFactory.class,
+            ResourceServerSecurityConfig.class})
     static class WebLayerConfiguration {
 
     }
@@ -57,6 +63,9 @@ class SongServicePactVerificationTest {
 
     @MockitoBean
     private SongsService songsService;
+
+    @MockitoBean
+    private JwtDecoder jwtDecoder;
 
     @BeforeEach
     void setTarget(PactVerificationContext context) {

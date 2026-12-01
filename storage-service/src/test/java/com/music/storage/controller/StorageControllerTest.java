@@ -20,9 +20,12 @@ import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.music.security.ResourceServerSecurityConfig;
 import com.music.storage.advice.ErrorResponseFactory;
 import com.music.storage.controller.common.exception.ControllerAdvice;
 import com.music.storage.controller.dto.StorageCreatedDto;
@@ -37,11 +40,13 @@ import com.music.storage.service.StorageService;
  * HTTP contract of the Storage API: status codes, JSON bodies, error format. The service is a mock.
  */
 @WebMvcTest(StorageController.class)
+@WithMockUser(roles = "ADMIN")
 class StorageControllerTest {
 
     /** Only the web layer: the controller and the error handling, no database, no Eureka. */
     @SpringBootConfiguration
-    @Import({StorageController.class, ControllerAdvice.class, ErrorResponseFactory.class})
+    @Import({StorageController.class, ControllerAdvice.class, ErrorResponseFactory.class,
+            ResourceServerSecurityConfig.class})
     static class WebLayerConfiguration {
 
     }
@@ -51,6 +56,10 @@ class StorageControllerTest {
 
     @MockitoBean
     private StorageService storageService;
+
+    /** Needed by the security configuration; the access rules themselves are tested in StorageControllerSecurityTest. */
+    @MockitoBean
+    private JwtDecoder jwtDecoder;
 
     @Test
     @DisplayName("POST /storages: 200 and {\"id\": N}")
