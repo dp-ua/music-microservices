@@ -25,6 +25,14 @@ spring:
             connect-timeout: 3000
             read-timeout: 15000
 
+# Token of the service itself (client credentials, role ADMIN) for the calls to resource-service and song-service.
+# The processor has no web interface, so only the token is needed, there is nothing to protect.
+security:
+  service-client:
+    token-uri: "${KEYCLOAK_TOKEN_URI:http://localhost:8180/realms/music/protocol/openid-connect/token}"
+    client-id: resource-processor
+    client-secret: "${RESOURCE_PROCESSOR_CLIENT_SECRET:resource-processor-secret}"
+
 eureka:
   client:
     # the processor only looks up other services, it has no endpoints to be found

@@ -25,6 +25,7 @@ RUN sed -i 's/\r//' gradlew && chmod +x gradlew
 RUN ./gradlew :api-gateway:dependencies --no-daemon
 
 # Copy source code and build
+COPY security-common/src security-common/src
 COPY api-gateway/src api-gateway/src
 RUN ./gradlew :api-gateway:bootJar --no-daemon -x test
 

@@ -35,6 +35,9 @@ dependencies {
     implementation 'org.springframework.cloud:spring-cloud-starter-netflix-eureka-client'
     implementation 'org.springframework.cloud:spring-cloud-starter-loadbalancer'
 
+    // Module 8: service token (client credentials, role ADMIN) for the calls to resource-service and song-service
+    implementation project(':security-common')
+
     // Retry of the synchronous calls (@Retryable needs AOP)
     implementation 'org.springframework.retry:spring-retry'
     implementation 'org.springframework.boot:spring-boot-starter-aop'

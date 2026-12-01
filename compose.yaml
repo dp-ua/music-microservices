@@ -287,6 +287,9 @@ services:
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
       SPRING_MAIN_BANNER_MODE: "off"
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: ${EUREKA_SERVER_URL}
+      # Module 8: token of the service for the calls to resource-service and song-service
+      KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/music/protocol/openid-connect/token
+      RESOURCE_PROCESSOR_CLIENT_SECRET: ${RESOURCE_PROCESSOR_CLIENT_SECRET:-resource-processor-secret}
       RABBITMQ_HOST: ${RABBITMQ_HOST:-rabbitmq}
       RABBITMQ_PORT: ${RABBITMQ_PORT:-5672}
       RABBITMQ_USER: ${RABBITMQ_USER:-rabbit}
@@ -294,6 +297,8 @@ services:
       RABBITMQ_QUEUE: ${RABBITMQ_QUEUE:-resource.uploaded}
       RABBITMQ_PROCESSED_QUEUE: ${RABBITMQ_PROCESSED_QUEUE:-resource.processed}
     depends_on:
+      keycloak:
+        condition: service_healthy
       rabbitmq:
         condition: service_healthy
       eureka-server:
@@ -393,7 +398,12 @@ services:
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
       SPRING_MAIN_BANNER_MODE: "off"
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: ${EUREKA_SERVER_URL}
+      # Module 8: JWT validation of every request
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8180}/realms/music
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/music/protocol/openid-connect/certs
     depends_on:
+      keycloak:
+        condition: service_healthy
       eureka-server:
         condition: service_healthy
     healthcheck:

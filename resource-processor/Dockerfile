@@ -25,6 +25,7 @@ RUN sed -i 's/\r//' gradlew && chmod +x gradlew
 RUN ./gradlew :resource-processor:dependencies --no-daemon
 
 # Copy source code and build
+COPY security-common/src security-common/src
 COPY resource-processor/src resource-processor/src
 RUN ./gradlew :resource-processor:bootJar --no-daemon -x test
 
