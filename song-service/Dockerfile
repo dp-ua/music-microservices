@@ -16,6 +16,7 @@ COPY song-service/build.gradle song-service/build.gradle
 COPY eureka-server/build.gradle eureka-server/build.gradle
 COPY api-gateway/build.gradle api-gateway/build.gradle
 COPY storage-service/build.gradle storage-service/build.gradle
+COPY security-common/build.gradle security-common/build.gradle
 
 # Fix Windows line endings and ensure gradlew is executable
 RUN sed -i 's/\r//' gradlew && chmod +x gradlew
@@ -24,6 +25,7 @@ RUN sed -i 's/\r//' gradlew && chmod +x gradlew
 RUN ./gradlew :song-service:dependencies --no-daemon
 
 # Copy source code and build
+COPY security-common/src security-common/src
 COPY song-service/src song-service/src
 RUN ./gradlew :song-service:bootJar --no-daemon -x test
 

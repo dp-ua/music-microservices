@@ -112,6 +112,37 @@ services:
       retries: 10
       start_period: 20s
 
+  # ---- Security (Module 8): OAuth2 / OpenID Connect provider, issues the JWT tokens ----
+  # Realm "music" (roles ADMIN / USER, demo users admin/admin and user/user, clients) is imported from
+  # keycloak/music-realm.json on the first start. Admin console: http://localhost:8180 (login and password: KEYCLOAK_ADMIN / KEYCLOAK_ADMIN_PASSWORD in .env).
+  # The hostname is fixed, so the "iss" claim of every token is http://localhost:8180/realms/music no matter whether
+  # the token was requested from the host (Postman, UI) or from a container (http://keycloak:8080).
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: keycloak
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      # secrets of the service clients: substituted into ${...} placeholders of keycloak/music-realm.json on import
+      RESOURCE_SERVICE_CLIENT_SECRET: ${RESOURCE_SERVICE_CLIENT_SECRET}
+      RESOURCE_PROCESSOR_CLIENT_SECRET: ${RESOURCE_PROCESSOR_CLIENT_SECRET}
+      KC_HOSTNAME: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8180}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "8180:8080"
+    volumes:
+      - ./keycloak/music-realm.json:/opt/keycloak/data/import/music-realm.json:ro
+    healthcheck:
+      # the image has no curl/wget: plain TCP request to the management port (9000) with bash
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/9000 && echo -e 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+
   # ---- Logging: services write JSON logs to stdout, Filebeat ships them to Elasticsearch ----
 
   # Log storage. Single node, security off: local environment only. Query: http://localhost:9200/music-logs-*/_search
@@ -211,6 +242,11 @@ services:
       SPRING_DATASOURCE_USERNAME: ${RESOURCE_DB_USER}
       SPRING_DATASOURCE_PASSWORD: ${RESOURCE_DB_PASSWORD}
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: ${EUREKA_SERVER_URL}
+      # Module 8: JWT validation ("iss" is the public URL, keys through the Docker network) and the service token
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8180}/realms/music
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/music/protocol/openid-connect/certs
+      KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/music/protocol/openid-connect/token
+      RESOURCE_SERVICE_CLIENT_SECRET: ${RESOURCE_SERVICE_CLIENT_SECRET}
       S3_ENDPOINT: ${S3_ENDPOINT:-http://localstack:4566}
       S3_REGION: ${S3_REGION:-us-east-1}
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:-test}
@@ -222,6 +258,8 @@ services:
       RABBITMQ_QUEUE: ${RABBITMQ_QUEUE:-resource.uploaded}
       RABBITMQ_PROCESSED_QUEUE: ${RABBITMQ_PROCESSED_QUEUE:-resource.processed}
     depends_on:
+      keycloak:
+        condition: service_healthy
       resource-db:
         condition: service_healthy
       eureka-server:
@@ -252,6 +290,9 @@ services:
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
       SPRING_MAIN_BANNER_MODE: "off"
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: ${EUREKA_SERVER_URL}
+      # Module 8: token of the service for the calls to resource-service and song-service
+      KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/music/protocol/openid-connect/token
+      RESOURCE_PROCESSOR_CLIENT_SECRET: ${RESOURCE_PROCESSOR_CLIENT_SECRET}
       RABBITMQ_HOST: ${RABBITMQ_HOST:-rabbitmq}
       RABBITMQ_PORT: ${RABBITMQ_PORT:-5672}
       RABBITMQ_USER: ${RABBITMQ_USER:-rabbit}
@@ -259,6 +300,8 @@ services:
       RABBITMQ_QUEUE: ${RABBITMQ_QUEUE:-resource.uploaded}
       RABBITMQ_PROCESSED_QUEUE: ${RABBITMQ_PROCESSED_QUEUE:-resource.processed}
     depends_on:
+      keycloak:
+        condition: service_healthy
       rabbitmq:
         condition: service_healthy
       eureka-server:
@@ -293,7 +336,12 @@ services:
       SPRING_DATASOURCE_USERNAME: ${STORAGE_DB_USER}
       SPRING_DATASOURCE_PASSWORD: ${STORAGE_DB_PASSWORD}
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: ${EUREKA_SERVER_URL}
+      # Module 8: JWT validation. "iss" is the public URL, the keys are loaded through the Docker network
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8180}/realms/music
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/music/protocol/openid-connect/certs
     depends_on:
+      keycloak:
+        condition: service_healthy
       storage-db:
         condition: service_healthy
       eureka-server:
@@ -321,7 +369,12 @@ services:
       SPRING_DATASOURCE_USERNAME: ${SONG_DB_USER}
       SPRING_DATASOURCE_PASSWORD: ${SONG_DB_PASSWORD}
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: ${EUREKA_SERVER_URL}
+      # Module 8: JWT validation. "iss" is the public URL, the keys are loaded through the Docker network
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8180}/realms/music
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/music/protocol/openid-connect/certs
     depends_on:
+      keycloak:
+        condition: service_healthy
       song-db:
         condition: service_healthy
       eureka-server:
@@ -348,7 +401,12 @@ services:
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
       SPRING_MAIN_BANNER_MODE: "off"
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: ${EUREKA_SERVER_URL}
+      # Module 8: JWT validation of every request
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8180}/realms/music
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/music/protocol/openid-connect/certs
     depends_on:
+      keycloak:
+        condition: service_healthy
       eureka-server:
         condition: service_healthy
     healthcheck:
@@ -356,6 +414,21 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+
+  # ---- UI (Module 8): login through Keycloak, upload / get / delete a song with the JWT ----
+  # http://localhost:3001. nginx serves the static files and forwards /api/* to the API Gateway (same origin, no CORS).
+  ui:
+    build:
+      context: .
+      dockerfile: ui/Dockerfile
+    container_name: ui
+    ports:
+      - "3001:80"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      api-gateway:
+        condition: service_healthy
 
 volumes:
   rabbitmq-data:

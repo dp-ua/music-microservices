@@ -55,6 +55,8 @@ tasks.register('e2eTest', Test) {
     useJUnitPlatform()
 
     systemProperty 'e2e.baseUrl', System.getProperty('e2e.baseUrl', 'http://localhost:8080')
+    // Keycloak: the tests get the tokens of the demo users admin and user
+    systemProperty 'e2e.keycloakUrl', System.getProperty('e2e.keycloakUrl', 'http://localhost:8180')
 
     testLogging {
         events 'passed', 'skipped', 'failed'

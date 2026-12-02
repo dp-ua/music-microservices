@@ -1,0 +1,2 @@
+com.music.security.ResourceServerAutoConfiguration
+com.music.security.client.ServiceClientAutoConfiguration

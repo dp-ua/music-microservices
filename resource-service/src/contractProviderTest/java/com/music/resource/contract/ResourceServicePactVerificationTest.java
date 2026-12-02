@@ -11,6 +11,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -21,6 +23,7 @@ import com.music.resource.controller.common.exception.ControllerAdvice;
 import com.music.resource.exception.ResourceNotFoundException;
 import com.music.resource.model.ResourceFile;
 import com.music.resource.service.ResourcesService;
+import com.music.security.ResourceServerSecurityConfig;
 
 import au.com.dius.pact.provider.junit5.PactVerificationContext;
 import au.com.dius.pact.provider.junitsupport.Provider;
@@ -36,6 +39,8 @@ import au.com.dius.pact.provider.spring.junit5.PactVerificationSpringProvider;
 @WebMvcTest(ResourcesController.class)
 @Provider("resource-service")
 @PactFolder("../build/pacts-shared")
+// the consumer (resource-processor) calls resource-service with a service token of the role ADMIN
+@WithMockUser(roles = "ADMIN")
 class ResourceServicePactVerificationTest {
 
     /**
@@ -48,7 +53,7 @@ class ResourceServicePactVerificationTest {
      */
     @SpringBootConfiguration
     @Import({ResourcesController.class, ControllerAdvice.class, BaseExceptionHandler.class,
-            ErrorResponseFactory.class})
+            ErrorResponseFactory.class, ResourceServerSecurityConfig.class})
     static class WebLayerConfiguration {
 
     }
@@ -58,6 +63,9 @@ class ResourceServicePactVerificationTest {
 
     @MockitoBean
     private ResourcesService resourcesService;
+
+    @MockitoBean
+    private JwtDecoder jwtDecoder;
 
     @BeforeEach
     void setTarget(PactVerificationContext context) {
