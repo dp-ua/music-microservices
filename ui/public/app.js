@@ -3,6 +3,21 @@ import Keycloak from './vendor/keycloak.js';
 const config = window.APP_CONFIG;
 const keycloak = new Keycloak({url: config.keycloakUrl, realm: config.realm, clientId: config.clientId});
 
+// Dev helper: the access token is mirrored to localStorage ("access_token") for manual tests (Postman, curl).
+// Do not do this in production: localStorage is readable by any script on the page.
+const TOKEN_KEY = 'access_token';
+function saveToken() {
+    if (keycloak.authenticated && keycloak.token) {
+        localStorage.setItem(TOKEN_KEY, keycloak.token);
+    } else {
+        localStorage.removeItem(TOKEN_KEY);
+    }
+}
+keycloak.onAuthSuccess = saveToken;
+keycloak.onAuthRefreshSuccess = saveToken;
+keycloak.onAuthLogout = saveToken;
+window.keycloak = keycloak;
+
 const $ = (id) => document.getElementById(id);
 let audioUrl = null;
 
@@ -11,11 +26,7 @@ let audioUrl = null;
  * After a login (authorization code + PKCE) every request carries the access token, and the API decides by the
  * role of the token: 403 when the role is not enough, success when it is.
  */
-async function start() {
-    // check-sso: finds out whether there is a session, but does not force a login
-    await keycloak.init({onLoad: 'check-sso', pkceMethod: 'S256', checkLoginIframe: false});
-    renderUser();
-
+function bindControls() {
     $('login').addEventListener('click', () => keycloak.login());
     $('logout').addEventListener('click', () => keycloak.logout({redirectUri: window.location.origin + '/'}));
     $('upload-form').addEventListener('submit', upload);
@@ -143,10 +154,16 @@ function hideSong() {
     }
 }
 
-start().catch((error) => {
+try {
+    // check-sso: finds out whether there is a session, but does not force a login
+    await keycloak.init({onLoad: 'check-sso', pkceMethod: 'S256', checkLoginIframe: false});
+    saveToken();
+    renderUser();
+    bindControls();
+} catch (error) {
     const failure = document.createElement('p');
     failure.className = 'error';
     failure.style.padding = '16px';
     failure.textContent = `Keycloak is not available: ${String(error?.message ?? error)}`;
     document.body.append(failure);
-});
+}
