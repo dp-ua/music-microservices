@@ -68,10 +68,19 @@ async function api(path, options = {}) {
 }
 
 /** Writes "METHOD path -> status message" to the list of requests, newest first. */
-function log(method, path, status, text) {
+function log(method, path, status, text, traceId = null) {
     const item = document.createElement('li');
     item.className = status >= 200 && status < 300 ? 'ok' : 'error';
     item.textContent = `${method} ${path} \u2192 ${status || 'ERR'} ${text}`.trim();
+    if (traceId) {
+        const url = `${config.grafanaUrl}/d/logs-trace/logs-by-trace-id?var-traceId=${encodeURIComponent(traceId)}&from=now-1h&to=now`;
+        const link = document.createElement('a');
+        link.href = url;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.textContent = `trace ${traceId}`;
+        item.append(' | ', link);
+    }
     $('log').prepend(item);
 }
 
@@ -85,7 +94,7 @@ async function describe(response) {
 }
 
 async function report(method, path, response) {
-    log(method, path, response.status, await describe(response));
+    log(method, path, response.status, await describe(response), response.headers.get('X-Trace-Id'));
 }
 
 async function upload(event) {
@@ -128,7 +137,8 @@ async function find(event) {
     // the file itself, played from a blob (the browser cannot send the header to <audio src>)
     const filePath = `/resources/${id}`;
     const fileResponse = await api(filePath);
-    log('GET', filePath, fileResponse.status, fileResponse.ok ? 'audio/mpeg' : await describe(fileResponse));
+    log('GET', filePath, fileResponse.status, fileResponse.ok ? 'audio/mpeg' : await describe(fileResponse),
+        fileResponse.headers.get('X-Trace-Id'));
     if (fileResponse.ok) {
         audioUrl = URL.createObjectURL(await fileResponse.blob());
         $('player').src = audioUrl;
