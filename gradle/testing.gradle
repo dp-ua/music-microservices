@@ -20,6 +20,8 @@ dependencyManagement {
 
 dependencies {
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    // Module 8: @WithMockUser, jwt() for MockMvc
+    testImplementation 'org.springframework.security:spring-security-test'
     testImplementation 'org.testcontainers:junit-jupiter'
     testImplementation 'org.awaitility:awaitility'
     // Gradle 9 does not provide the JUnit launcher itself

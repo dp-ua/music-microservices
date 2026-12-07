@@ -1,0 +1,31 @@
+* { box-sizing: border-box; }
+body { font-family: system-ui, sans-serif; margin: 0; background: #f4f5f7; color: #222; }
+header { display: flex; justify-content: space-between; align-items: center; padding: 12px 24px; background: #1f2937; color: #fff; }
+header h1 { font-size: 20px; margin: 0; }
+#user-box { display: flex; gap: 12px; align-items: center; }
+.badge { background: #374151; border-radius: 10px; padding: 2px 10px; font-size: 12px; }
+main { max-width: 720px; margin: 24px auto; padding: 0 16px; }
+section { background: #fff; border-radius: 8px; padding: 16px 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
+h2 { margin-top: 0; font-size: 17px; }
+form { display: flex; gap: 8px; }
+input { padding: 8px; border: 1px solid #ccc; border-radius: 4px; flex: 1; }
+button { padding: 8px 16px; border: 0; border-radius: 4px; background: #2563eb; color: #fff; cursor: pointer; }
+button.secondary { background: #4b5563; }
+button.danger { background: #dc2626; margin-top: 12px; }
+table { border-collapse: collapse; margin: 16px 0; width: 100%; }
+th { text-align: left; width: 120px; color: #555; }
+th, td { padding: 6px 8px; border-bottom: 1px solid #eee; }
+audio { width: 100%; }
+.hint { color: #666; font-size: 13px; margin-bottom: 0; }
+#message { min-height: 24px; padding: 0 4px; }
+#message.ok { color: #15803d; }
+#message.error { color: #b91c1c; }
+[hidden] { display: none !important; }
+p.error { color: #b91c1c; }
+.intro { background: #fff; border-radius: 8px; padding: 12px 20px; box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
+section h2 .badge { background: #e5e7eb; color: #374151; margin-left: 8px; vertical-align: middle; }
+code { background: #eef; padding: 1px 5px; border-radius: 3px; }
+#log { list-style: none; padding: 0; margin: 0; font-family: ui-monospace, monospace; font-size: 13px; }
+#log li { padding: 6px 8px; border-left: 4px solid; margin-bottom: 4px; background: #fafafa; word-break: break-word; }
+#log li.ok { border-color: #16a34a; color: #166534; }
+#log li.error { border-color: #dc2626; color: #991b1b; }

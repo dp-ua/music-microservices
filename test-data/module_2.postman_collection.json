@@ -2,9 +2,69 @@
   "info": {
     "name": "Module 2: Microservices communication",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Checks the flow Upload -> RabbitMQ -> Resource Processor -> Song Service. Metadata is created asynchronously, so the collection polls GET /songs/{id}. Run from the test-data folder (mp3 files are taken from it): newman run module_2.postman_collection.json. The order of the requests matters."
+    "description": "Checks the flow Upload -> RabbitMQ -> Resource Processor -> Song Service. Metadata is created asynchronously, so the collection polls GET /songs/{id}. Run from the test-data folder (mp3 files are taken from it): newman run module_2.postman_collection.json. The order of the requests matters. Module 8: every request carries the JWT of the user admin (the first request gets it from Keycloak)."
   },
   "item": [
+    {
+      "name": "Get ADMIN token (Keycloak, Module 8)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+              "const token = pm.response.json().access_token;",
+              "pm.collectionVariables.set(\"admin_token\", token);",
+              "const payload = JSON.parse(atob(token.split(\".\")[1].replace(/-/g, \"+\").replace(/_/g, \"/\")));",
+              "pm.test(\"Token has the role ADMIN\", function () { pm.expect(payload.realm_access.roles).to.include(\"ADMIN\"); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "grant_type",
+              "value": "password"
+            },
+            {
+              "key": "client_id",
+              "value": "music-api"
+            },
+            {
+              "key": "username",
+              "value": "admin"
+            },
+            {
+              "key": "password",
+              "value": "admin"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{keycloak_url}}/realms/music/protocol/openid-connect/token",
+          "host": [
+            "{{keycloak_url}}"
+          ],
+          "path": [
+            "realms",
+            "music",
+            "protocol",
+            "openid-connect",
+            "token"
+          ]
+        },
+        "description": "Password grant of the public client music-api. Demo users: admin/admin (ADMIN), user/user (USER)."
+      }
+    },
     {
       "name": "Happy Path (async processing)",
       "item": [
@@ -495,6 +555,26 @@
       "key": "negative_wait_ms",
       "value": "4000",
       "type": "string"
+    },
+    {
+      "key": "keycloak_url",
+      "value": "http://localhost:8180",
+      "type": "string"
+    },
+    {
+      "key": "admin_token",
+      "value": "",
+      "type": "string"
     }
-  ]
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{admin_token}}",
+        "type": "string"
+      }
+    ]
+  }
 }

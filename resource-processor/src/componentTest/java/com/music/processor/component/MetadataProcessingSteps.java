@@ -8,6 +8,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlMatching;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
@@ -138,6 +139,17 @@ public class MetadataProcessingSteps {
 
         await().atMost(TIMEOUT).untilAsserted(() ->
                 ComponentTestEnvironment.SONG_SERVICE.verify(1, request));
+    }
+
+    @Then("the requests to resource service and song service carry the service token")
+    public void requestsCarryTheServiceToken() {
+        var bearer = "Bearer " + ComponentTestEnvironment.SERVICE_TOKEN;
+        await().atMost(TIMEOUT).untilAsserted(() -> {
+            ComponentTestEnvironment.RESOURCE_SERVICE.verify(1, getRequestedFor(urlMatching("/resources/.*"))
+                    .withHeader("Authorization", equalTo(bearer)));
+            ComponentTestEnvironment.SONG_SERVICE.verify(1, postRequestedFor(urlEqualTo(SONGS_URL))
+                    .withHeader("Authorization", equalTo(bearer)));
+        });
     }
 
     @Then("song service is called exactly once for resource {long}")

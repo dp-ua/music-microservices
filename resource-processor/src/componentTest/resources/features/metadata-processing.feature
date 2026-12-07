@@ -12,6 +12,7 @@ reads its tags and saves the metadata to song service.
       | album    | Test Album  |
       | duration | 00:08       |
       | year     | 2025        |
+    And the requests to resource service and song service carry the service token
 
   Scenario: MP3 without required tags is rejected by the song catalog
     Given resource service stores the file "invalid-sample-with-missed-tags.mp3" as resource 2

@@ -8,6 +8,15 @@ spring:
     username: "${SPRING_DATASOURCE_USERNAME:postgres}"
     password: "${SPRING_DATASOURCE_PASSWORD:postgres}"
 
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # "iss" of the tokens (fixed public URL of Keycloak), checked on every request
+          issuer-uri: "${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/music}"
+          # public keys are loaded from here (inside Docker: http://keycloak:8080/...), no discovery on startup
+          jwk-set-uri: "${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/music/protocol/openid-connect/certs}"
+
   jpa:
     hibernate:
       ddl-auto: none

@@ -30,6 +30,9 @@ dependencies {
     implementation 'io.micrometer:micrometer-registry-prometheus'
     implementation 'org.springframework.cloud:spring-cloud-starter-netflix-eureka-client'
 
+    // Module 8: JWT validation, roles ADMIN / USER (GET: both, POST and DELETE: ADMIN only)
+    implementation project(':security-common')
+
     runtimeOnly 'org.postgresql:postgresql'
 
     //Swagger
