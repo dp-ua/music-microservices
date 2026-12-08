@@ -20,6 +20,7 @@ import org.springframework.context.annotation.Import;
 import com.music.resource.client.song.SongServiceClient;
 import com.music.resource.client.song.SongServiceClientProxy;
 import com.music.resource.client.song.SongServiceClientProxyImpl;
+import com.music.security.client.ServiceClientAutoConfiguration;
 
 import au.com.dius.pact.consumer.dsl.DslPart;
 import au.com.dius.pact.consumer.dsl.PactDslJsonBody;
@@ -55,15 +56,20 @@ class SongServiceDeleteContractTest {
             DataSourceAutoConfiguration.class,
             HibernateJpaAutoConfiguration.class,
             JpaRepositoriesAutoConfiguration.class,
-            RabbitAutoConfiguration.class})
+            RabbitAutoConfiguration.class,
+            ServiceClientAutoConfiguration.class})
     @EnableFeignClients(clients = SongServiceClient.class)
     @Import(SongServiceClientProxyImpl.class)
     static class ClientsConfig {
 
     }
 
+    private final SongServiceClientProxy songServiceClient;
+
     @Autowired
-    private SongServiceClientProxy songServiceClient;
+    SongServiceDeleteContractTest(SongServiceClientProxy songServiceClient) {
+        this.songServiceClient = songServiceClient;
+    }
 
     @Pact(consumer = "resource-service")
     RequestResponsePact deleteMetadata(PactDslWithProvider builder) {

@@ -11,14 +11,15 @@ import com.music.processor.client.resource.ResourceServiceClient;
 import com.music.processor.client.resource.ResourceServiceClientProxyImpl;
 import com.music.processor.client.song.SongServiceClient;
 import com.music.processor.client.song.SongServiceClientProxyImpl;
+import com.music.security.client.ServiceClientAutoConfiguration;
 
 /**
- * The real Feign clients and the real retrying proxies of resource-processor, nothing else (no RabbitMQ, no Eureka).
+ * The real Feign clients and the real retrying proxies of resource-processor, nothing else (no RabbitMQ, no Eureka, no service token of Keycloak).
  * They talk to the Pact mock servers.
  */
 @Configuration(proxyBeanMethods = false)
 @EnableRetry
-@EnableAutoConfiguration(exclude = RabbitAutoConfiguration.class)
+@EnableAutoConfiguration(exclude = {RabbitAutoConfiguration.class, ServiceClientAutoConfiguration.class})
 @EnableFeignClients(clients = {ResourceServiceClient.class, SongServiceClient.class})
 @Import({ResourceServiceClientProxyImpl.class, SongServiceClientProxyImpl.class})
 class ContractClientsConfig {
